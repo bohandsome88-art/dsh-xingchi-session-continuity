@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Xingchi session continuity",
+    "description": "Creates safe checkpoints and fresh Xingchi request sessions before the 100-response limit."
+  }
+}

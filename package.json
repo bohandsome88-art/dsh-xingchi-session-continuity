@@ -1,0 +1,14 @@
+{
+  "name": "@local/xingchi-session-continuity",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Checkpoint long custom-xingchi conversations before the gateway session response limit.",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "cordis.patch.yml", "README.md", "locale/*.json", "icon.svg"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

@@ -1,0 +1,4 @@
+- insert:
+    - id: xingchi-session-continuity
+      name: '@local/xingchi-session-continuity'
+      config: {}
