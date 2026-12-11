@@ -5,11 +5,18 @@ import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
 
 // ponytail: resolve from the DSH CLI entry; non-CLI hosts need an injected module loader.
-const runtime = createRequire(realpathSync(process.argv[1]));
-const { default: BasicCompactionEngine } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-compaction-basic')).href);
+const cli = createRequire(realpathSync(process.argv[1]));
+const basicEntry = cli.resolve('@deepseek-ai/dsh-compaction-basic');
+const runtime = createRequire(basicEntry);
+const { default: BasicCompactionEngine } = await import(pathToFileURL(basicEntry).href);
 const { toolPairingBalancedBefore } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-compaction')).href);
-const { dshGoRecall } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-llm')).href);
+const llmModule = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-llm')).href);
+const { dshGoRecall } = llmModule;
 const { SessionSeq } = await import(pathToFileURL(runtime.resolve('@deepseek-ai/dsh-session')).href);
+if (Object.hasOwn(llmModule, 'dshGoRecall') && (dshGoRecall?.version !== 1 ||
+    ['beforeFetch', 'denyAuxiliary', 'guardLlm', 'guardFetch'].some(name => typeof dshGoRecall[name] !== 'function'))) {
+  throw new Error('Unsupported dsh-go recall extension; refusing to bypass its admission guards.');
+}
 
 const PROVIDER = 'custom-xingchi';
 const LIMIT = 88;
@@ -52,7 +59,7 @@ function isTurnLimitFailure(failure) {
 }
 
 export class XingchiContinuity extends BasicCompactionEngine {
-  static Config = BasicCompactionEngine.Config.description('xingchi-continuity-live:20261211-a');
+  static Config = BasicCompactionEngine.Config.description('xingchi-continuity-live:20261212-a');
   static inject = BasicCompactionEngine.inject;
   scopeOwner = {};
   limitRetries = new WeakMap();
@@ -73,10 +80,12 @@ export class XingchiContinuity extends BasicCompactionEngine {
       if (!scope || scope.owner !== scopeOwner) return previousFetch(input, init);
       try {
         if (!this.active) throw new Error('Xingchi continuity plugin was unloaded.');
-        await dshGoRecall.beforeFetch(scope.originalNativeOptions);
-        dshGoRecall.denyAuxiliary(ctx, scope.agent.session);
-        dshGoRecall.guardLlm(ctx, scope.originalNativeOptions);
-        dshGoRecall.guardFetch(scope.originalNativeOptions);
+        if (dshGoRecall !== undefined) {
+          await dshGoRecall.beforeFetch(scope.originalNativeOptions);
+          dshGoRecall.denyAuxiliary(ctx, scope.agent.session);
+          dshGoRecall.guardLlm(ctx, scope.originalNativeOptions);
+          dshGoRecall.guardFetch(scope.originalNativeOptions);
+        }
         scope.signal.throwIfAborted();
         return previousFetch(input, { ...init, redirect: 'error' });
       } catch (error) {
@@ -135,7 +144,7 @@ export class XingchiContinuity extends BasicCompactionEngine {
   }
 
   compactRegion(start, end, agent, signal) {
-    // ponytail: undocumented regionDependencies/meter ordering in 0.2.2-rc.1; move this guard if native commit ordering changes.
+    // ponytail: undocumented regionDependencies/meter ordering in 0.2.2-rc.1 and rc.4; move this guard if native commit ordering changes.
     const abort = AbortSignal.any([signal, this.lifetime.signal].filter(Boolean));
     abort.throwIfAborted();
     const dependencies = this.regionDependencies();
@@ -204,8 +213,10 @@ export class XingchiContinuity extends BasicCompactionEngine {
       value: {
         stream: options => {
           scope.originalNativeOptions = options;
-          dshGoRecall.denyAuxiliary(nativeContext, agent.session);
-          dshGoRecall.guardLlm(nativeContext, options);
+          if (dshGoRecall !== undefined) {
+            dshGoRecall.denyAuxiliary(nativeContext, agent.session);
+            dshGoRecall.guardLlm(nativeContext, options);
+          }
           const stream = runtimeLlm.stream({ ...options, sessionId: scope.uuid });
           return (async function* () {
             for await (const chunk of stream) {

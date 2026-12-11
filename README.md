@@ -14,15 +14,17 @@ Giới hạn đầu ra tóm tắt được chuẩn hóa thành **65536 token** �
 
 ## Tương thích và hủy thao tác
 
-Mục tiêu tương thích hiện tại là DSH **0.2.2-rc.1**, Node.js **24.22.1**, với các package đã cài trong CLI DSH. Cách nạp module hiện dựa vào CLI entry; host nhúng theo cách khác chưa được kiểm tra.
+Bản **1.0.3** hỗ trợ CLI Harness chính thức **0.2.2-rc.1** và **0.2.2-rc.4**, không cần dsh-go. Các bộ kiểm tra chạy bằng Node.js **24.22.1**; rc.4 yêu cầu Node.js **>=24.9.0**. Plugin nạp BasicCompactionEngine từ CLI entry thật, rồi nạp các package phụ thuộc từ Basic, nên không cần các dependency gián tiếp được hoist lên CLI. CLI đã build/đóng gói là đường chạy được xác minh; launcher source chưa build và host nhúng khác chưa được kiểm tra.
 
-**Điểm phụ thuộc nội bộ:** sửa lỗi hủy ngay sau khi tóm tắt hoàn tất dùng `regionDependencies()` chưa được tài liệu hóa của `@deepseek-ai/dsh-compaction-basic` **0.2.2-rc.1**. Mỗi lần `compactRegion` có receiver riêng và bọc token meter để kiểm tra signal ngay sau phép đo stability native, trước commit đồng bộ. Cách này chặn thay bề mặt khi lượt bị hủy hoặc plugin bị unload ở khoảng sau khi summary resolve. Phải kiểm tra lại luồng này khi nâng DSH; không có cam kết tương thích với phiên bản khác.
+Harness chính thức không có `dshGoRecall`, nên plugin bỏ qua phần mở rộng đó. Trên dsh-go, nếu export này có mặt thì phải là extension v1 đầy đủ; plugin giữ nguyên các guard và Session gốc dùng để kiểm tra. Export có mặt nhưng lỗi, thiếu phương thức hoặc sai phiên bản sẽ làm plugin từ chối kích hoạt.
+
+**Điểm phụ thuộc nội bộ:** sửa lỗi hủy ngay sau khi tóm tắt hoàn tất dùng `regionDependencies()` chưa được tài liệu hóa của `@deepseek-ai/dsh-compaction-basic` **0.2.2-rc.1 và 0.2.2-rc.4**. Mỗi lần `compactRegion` có receiver riêng và bọc token meter để kiểm tra signal ngay sau phép đo stability native, trước commit đồng bộ. Cách này chặn thay bề mặt khi lượt bị hủy hoặc plugin bị unload ở khoảng sau khi summary resolve. Phải kiểm tra lại luồng này khi nâng DSH; metadata chỉ cho phép đúng hai phiên bản đã kiểm tra.
 
 Signal của bên gọi được kết hợp với signal vòng đời plugin. Manual `compactNow` chuyển signal kết hợp vào luồng maintenance native và giữ `sourceCommandId`; hủy trước commit có thể ghi cặp sự kiện compaction thất bại nhưng giữ nguyên bề mặt. Lớp fetch chỉ áp dụng trong scope tóm tắt, kiểm tra recall/cancellation lại ngay trước khi gửi và từ chối redirect; các lỗi guard gốc được giữ lại. Hủy hoặc lỗi lưu trữ xảy ra sau commit không hoàn tác checkpoint đã commit.
 
 ## Cài bằng GitHub hoặc Plugin market
 
-Bundle này dành cho Host Cordis. Các bước dưới đây áp dụng cho **DSH Harness Web → Plugins** trên DSH **0.2.2-rc.1**; gói khóa đúng phiên bản này vì dùng API nội bộ của compaction. Trình cài plugin native của dsh-go chưa được xác minh.
+Bundle này dành cho Host Cordis. Các bước dưới đây áp dụng cho **Harness Web → Plugins** trên CLI chính thức **0.2.2-rc.1 hoặc 0.2.2-rc.4**, cũng như bản dsh-go rc.1 đã kiểm tra. Không cần cài dsh-go khi dùng Harness chính thức. Trình cài plugin native của dsh-go chưa được xác minh.
 
 ### GitHub trực tiếp
 
@@ -32,7 +34,7 @@ Mở **Plugins → Install plugin**, nhập đúng spec GitHub có tiền tố:
 github:bohandsome88-art/dsh-xingchi-session-continuity
 ```
 
-Bản sửa lỗi đăng ký trùng compaction là **1.0.2**; để khóa đúng bản này, nhập `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.2`. Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
+Bản **1.0.3** sửa lỗi tóm tắt trên Harness chính thức không có dsh-go; để khóa đúng bản này, nhập `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.3`. Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
 
 ### Plugin market (Discover)
 
@@ -58,16 +60,18 @@ Lỗi có code chính xác `session_turn_limit_exceeded` được phục hồi t
 
 Transaction native commit trước lần flush do plugin yêu cầu. Nếu flush ném lỗi hoặc trả về `false`, checkpoint có thể đã thay bề mặt trong bộ nhớ nhưng chưa được lưu đầy đủ xuống đĩa; plugin không tự rollback và không yêu cầu retry lỗi giới hạn trong trường hợp đó.
 
-Từ thư mục source, chạy:
+Từ thư mục source, đặt `DSH_TEST_ENTRY` trỏ tới **CLI `lib/bin.js` thật của bản DSH cần kiểm tra**:
 
 ```sh
+export DSH_TEST_ENTRY=/duong-dan/toi/@deepseek-ai/dsh/lib/bin.js
 node --check index.js && node --check check.mjs && node --check wire-check.mjs
+node compat-check.mjs
 node check.mjs
 node wire-check.mjs
 ```
 
-[check.mjs](./check.mjs) dùng Cordis và Session thật với LLM, token meter và flush giả lập. [wire-check.mjs](./wire-check.mjs) mặc định kiểm tra implementation thật với Agent/Session, dịch vụ DSH, pi-ai và OpenAI SDK đã cài; credentials và phản hồi HTTP được giả lập, redirect dùng server loopback. Chế độ `--independent` chỉ kiểm tra bridge thử nghiệm, không thay thế kết quả của implementation thật. Cần cả hai check thành công trên source cuối cùng trước khi kết luận các regression cục bộ đã qua.
+[compat-check.mjs](./compat-check.mjs) kiểm tra cách nạp peer không hoist và sáu trạng thái export recall. [check.mjs](./check.mjs) dùng Cordis và Session thật với LLM, token meter và flush giả lập. [wire-check.mjs](./wire-check.mjs) mặc định kiểm tra implementation thật với Agent/Session, dịch vụ DSH, pi-ai và OpenAI SDK đã cài; credentials và phản hồi HTTP được giả lập, redirect dùng server loopback. Chế độ `--independent` chỉ dành cho bridge thử nghiệm dsh-go, không thay thế kết quả của implementation thật và không phải kiểm tra tương thích Harness chính thức. Cần cả ba check thành công trên source cuối cùng trước khi kết luận các regression cục bộ đã qua.
 
-Bản **1.0.2** đã được cài từ GitHub công khai qua spec không khóa phiên bản và từ nguồn Discover khóa commit trên hai profile sạch của DSH **0.2.2-rc.1**. Cả hai lần Plugin Manager trả về `application: applied`, row ở trạng thái `active`, metadata Anh/Việt và icon được nạp. Tắt/bật bundle đều được áp dụng; instance Xingchi được tạo lại, signal vòng đời cũ bị hủy và instance compaction native giữ nguyên. Profile đang dùng vẫn liên kết source **1.0.2** và row Host hoạt động trả về marker `xingchi-continuity-live:20261211-a` qua Config inspector. Các kiểm tra này xác minh cài đặt/kích hoạt và dữ liệu inventory, chưa xác minh cách giao diện render.
+Bản **1.0.3** đã qua các bộ kiểm tra hành vi và production wire trên CLI chính thức **0.2.2-rc.1**, **0.2.2-rc.4** và bản dsh-go rc.1 hiện có. Trên Harness chính thức, tóm tắt và commit native chạy khi không có extension dsh-go; trên bản mobile, các kiểm tra recall vẫn chạy. Kiểm tra strict package layout và rà soát độc lập cũng đã qua. Cài local qua Plugin Manager trên profile rc.4 sạch trả về `application: applied`, row `active`, metadata Anh/Việt và icon. Tắt/bật đều áp dụng thành công, hủy lifetime cũ, tạo lại instance Xingchi và giữ nguyên engine native trong preset `standard`. Các kiểm tra cài đặt dùng profile tạm, tách biệt profile đang sử dụng; dữ liệu inventory không xác minh cách giao diện render.
 
 Các check dùng LLM/HTTP giả lập không chứng minh gateway Xingchi thật chấp nhận phiên mới, ngân sách 65536 token, giới hạn 100 mục với native replay hoặc một lô nhiều tool call. Replay tóm tắt vẫn chứa assistant/tool turns; đổi UUID không làm request đó ngắn hơn. Khả năng lưu xuống đĩa thật và tương tác với wrapper fetch khác vẫn chưa được xác minh đầu cuối.

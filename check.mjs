@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Use the actual CLI entry without installing a global module-resolution hook.
-const runtimeRequire = createRequire('/opt/dsh/probe.cjs');
+const runtimeRequire = createRequire(process.env.DSH_TEST_ENTRY ?? import.meta.url);
 const savedEntry = process.argv[1];
 process.argv[1] = runtimeRequire.resolve('@deepseek-ai/dsh/lib/bin.js');
 const { Context, Service, symbols } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis')).href);
@@ -12,7 +12,7 @@ const { default: BasicCompactionEngine } = await import(pathToFileURL(runtimeReq
 const { default: Loader } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis-plugin-loader')).href);
 const { composeEntries, loadOverlayPatches } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
 const { scopeTarget } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-scope')).href);
-const { dshGoRecall, createSystemMessage, createUserMessage, createAssistantMessage, createToolResultMessage } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-llm')).href);
+const { createSystemMessage, createUserMessage, createAssistantMessage, createToolResultMessage } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-llm')).href);
 const { default: Continuity, responseItems, xingchiSessionId } = await import('./index.js').catch(error => {
   if (error.code === 'ERR_MODULE_NOT_FOUND' && error.url?.endsWith('/index.js')) return {};
   throw error;
