@@ -23,12 +23,12 @@
       },
       "versions": [
         {
-          "version": "1.0.1",
-          "publishTimestamp": 1796962405,
+          "version": "1.0.2",
+          "publishTimestamp": 1796963933,
           "source": {
             "type": "git",
             "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
-            "commit": "07000a27fce7395e2b53da1892a5f614a544ad7d"
+            "commit": "da99aa2d35d9e452cfbdfbbe75e6061c58b1daf6"
           },
           "engines": {
             "dsh": "0.2.2-rc.1"
