@@ -6,7 +6,7 @@
   },
   "plugins": [
     {
-      "name": "@local/xingchi-session-continuity",
+      "name": "@bohandsome88-art/xingchi-session-continuity",
       "title": {
         "en": "Xingchi session continuity",
         "vi": "Tiếp tục phiên Xingchi"
@@ -14,6 +14,34 @@
       "description": {
         "en": "Uses a local 88-item estimate to create checkpoints and refresh Xingchi request sessions; gateway limits remain unverified.",
         "vi": "Tạo checkpoint theo ngưỡng cục bộ 88 mục và làm mới phiên gửi Xingchi; giới hạn gateway chưa được xác minh."
+      },
+      "icon": "../icon.svg",
+      "author": "bohandsome88-art",
+      "homepage": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
+      "repository": {
+        "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity"
+      },
+      "versions": [
+        {
+          "version": "1.0.5",
+          "publishTimestamp": 1797032391,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
+            "commit": "15eb19d39b57867a3507543a377c114f8ae35566"
+          }
+        }
+      ]
+    },
+    {
+      "name": "@local/xingchi-session-continuity",
+      "title": {
+        "en": "Xingchi session continuity (legacy)",
+        "vi": "Tiếp tục phiên Xingchi (tên cũ)"
+      },
+      "description": {
+        "en": "Legacy package for releases 1.0.2–1.0.4. Remove it before installing @bohandsome88-art/xingchi-session-continuity.",
+        "vi": "Tên cũ cho các bản 1.0.2–1.0.4. Gỡ bundle này trước khi cài @bohandsome88-art/xingchi-session-continuity."
       },
       "icon": "../icon.svg",
       "author": "bohandsome88-art",
