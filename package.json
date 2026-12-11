@@ -1,8 +1,7 @@
 {
   "name": "@local/xingchi-session-continuity",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
-  "engines": { "dsh": "0.2.2-rc.1 || 0.2.2-rc.4" },
   "repository": {
     "type": "git",
     "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity.git"
