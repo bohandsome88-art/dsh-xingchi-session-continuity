@@ -28,6 +28,12 @@
 
 此 bundle 面向 Cordis Host。以下步骤适用于官方 CLI 或 dsh-go 上的 **Harness Web → Plugins**；已测试的版本列于兼容性部分。使用官方 Harness 时无需安装 dsh-go。dsh-go 原生插件安装器尚未验证。
 
+### Package 名称与旧版迁移
+
+从 **1.0.5** 起，package 名称为 **`@bohandsome88-art/xingchi-session-continuity`**，scope 使用作者的 GitHub 用户名。仍通过 GitHub 或本地路径安装，无需发布到 npm。Compaction implementation 与 1.0.4 保持一致。
+
+如果已安装 `@local/xingchi-session-continuity`，请先通过 **Plugins** 卸载旧 bundle，再安装新名称。此次更改了 package 标识，因此安装 1.0.5 不会自动替换旧 dependency。两者使用同一个 Loader row id，请只保留一个已安装 bundle。已 commit 的检查点仍保留在 Session 中。仅按 id 匹配的现有 override 仍然生效；带有旧 package 名称的 override 需要更新，保留的 `disabled: true` override 可能使新 row 仍处于禁用状态。
+
 ### 直接通过 GitHub 安装
 
 打开 **Plugins → Install plugin**，输入带有正确前缀的 GitHub spec：
@@ -36,7 +42,7 @@
 github:bohandsome88-art/dsh-xingchi-session-continuity
 ```
 
-**1.0.4** 版本移除了安装元数据中的 DSH 版本限制；如需锁定此插件版本，请输入 `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.4`。也可以使用完整 URL `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`，或通过 `#<commit>` 锁定某个 commit。没有前缀的 `bohandsome88-art/dsh-xingchi-session-continuity` 不是 Plugin Manager 的有效 spec。此方式直接从 GitHub 安装，无需 npm。
+如需锁定使用新 package 名称的 **1.0.5** 版本，请输入 `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.5`。也可以使用完整 URL `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`，或通过 `#<commit>` 锁定某个 commit。没有前缀的 `bohandsome88-art/dsh-xingchi-session-continuity` 不是 Plugin Manager 的有效 spec。此方式直接从 GitHub 安装，无需 npm。
 
 ### Plugin market（Discover）
 
@@ -46,7 +52,7 @@ github:bohandsome88-art/dsh-xingchi-session-continuity
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-选择 **Xingchi Session Continuity → Install**。market index 使用锁定 commit 的 Git source，仍通过 Plugin Manager 安装；它并非 DSH 自动收录的公开 market 列表。
+选择 **Xingchi session continuity → Install**，并确认 package 为 **`@bohandsome88-art/xingchi-session-continuity`**。旧的 `@local/xingchi-session-continuity` 条目保留 1.0.2–1.0.4；从 1.0.5 起请使用新条目。market index 使用锁定 commit 的 Git source，仍通过 Plugin Manager 安装；它并非 DSH 自动收录的公开 market 列表。
 
 ### 本地安装
 

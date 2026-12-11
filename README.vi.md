@@ -28,6 +28,12 @@ Signal của bên gọi được kết hợp với signal vòng đời plugin. M
 
 Bundle này dành cho Host Cordis. Các bước dưới đây áp dụng cho **Harness Web → Plugins** trên CLI chính thức hoặc dsh-go; các bản đã kiểm tra được liệt kê ở phần tương thích. Không cần cài dsh-go khi dùng Harness chính thức. Trình cài plugin native của dsh-go chưa được xác minh.
 
+### Tên package và chuyển từ bản cũ
+
+Từ bản **1.0.5**, tên package là **`@bohandsome88-art/xingchi-session-continuity`**, dùng username GitHub của tác giả làm scope. Vẫn cài qua GitHub hoặc đường dẫn local, không cần phát hành lên npm. Implementation compaction giữ nguyên từ 1.0.4.
+
+Nếu đang cài `@local/xingchi-session-continuity`, gỡ bundle cũ qua **Plugins** trước khi cài tên mới. Đây là thay đổi định danh package, nên cài 1.0.5 không tự thay dependency cũ. Hai bản dùng chung Loader row id; chỉ giữ một bundle được cài. Checkpoint đã commit vẫn nằm trong Session. Override chỉ theo id vẫn áp dụng; override kèm tên package cũ cần cập nhật, và override `disabled: true` được giữ lại có thể khiến row mới vẫn tắt.
+
 ### GitHub trực tiếp
 
 Mở **Plugins → Install plugin**, nhập đúng spec GitHub có tiền tố:
@@ -36,7 +42,7 @@ Mở **Plugins → Install plugin**, nhập đúng spec GitHub có tiền tố:
 github:bohandsome88-art/dsh-xingchi-session-continuity
 ```
 
-Bản **1.0.4** bỏ giới hạn phiên bản DSH trong metadata cài đặt; để khóa đúng bản plugin này, nhập `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.4`. Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
+Để khóa đúng bản **1.0.5** với tên package mới, nhập `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.5`. Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
 
 ### Plugin market (Discover)
 
@@ -46,7 +52,7 @@ Nếu profile chưa có **Discover**, bật bundle tùy chọn `@deepseek-ai/dsh
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-Chọn **Xingchi Session Continuity → Install**. Index market dùng Git source khóa commit và vẫn cài qua Plugin Manager; không phải một danh sách market công khai tự động của DSH.
+Chọn **Tiếp tục phiên Xingchi → Install** cho **`@bohandsome88-art/xingchi-session-continuity`**. Mục cũ `@local/xingchi-session-continuity` giữ các bản 1.0.2–1.0.4; dùng mục mới từ 1.0.5 trở đi. Index market dùng Git source khóa commit và vẫn cài qua Plugin Manager; không phải một danh sách market công khai tự động của DSH.
 
 ### Cài local
 

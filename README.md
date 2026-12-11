@@ -28,6 +28,12 @@ The caller's signal is combined with the plugin's lifetime signal. Manual `compa
 
 This is a Host Cordis bundle. The steps below apply to **Harness Web → Plugins** on the official CLI or dsh-go; verified versions are listed in the compatibility section. Official Harness does not require dsh-go. The native dsh-go plugin installer has not been verified.
 
+### Package name and migration
+
+Since **1.0.5**, the package name is **`@bohandsome88-art/xingchi-session-continuity`**, using the author's GitHub username as its scope. Installation still uses GitHub or a local path; no npm publication is required. The compaction implementation is unchanged from 1.0.4.
+
+If `@local/xingchi-session-continuity` is installed, uninstall that old bundle through **Plugins** before installing the new one. This is a package identity change, so installing 1.0.5 does not replace the old dependency automatically. Both use the same Loader row id; keep only one bundle installed. Committed checkpoints remain in their Sessions. Existing id-only row overrides still apply; overrides qualified by the old package name must be updated, and a retained `disabled: true` override can keep the new row disabled.
+
 ### Direct GitHub installation
 
 Open **Plugins → Install plugin** and enter the GitHub spec with its prefix:
@@ -36,7 +42,7 @@ Open **Plugins → Install plugin** and enter the GitHub spec with its prefix:
 github:bohandsome88-art/dsh-xingchi-session-continuity
 ```
 
-Version **1.0.4** removes DSH version restrictions from the installation metadata. To pin this plugin version, enter `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.4`. A full URL, `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, also works, and `#<commit>` pins a commit. The bare string `bohandsome88-art/dsh-xingchi-session-continuity` is not a valid Plugin Manager spec. This installs directly from GitHub and does not require npm.
+To pin the renamed **1.0.5** release, enter `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.5`. A full URL, `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, also works, and `#<commit>` pins a commit. The bare string `bohandsome88-art/dsh-xingchi-session-continuity` is not a valid Plugin Manager spec. This installs directly from GitHub and does not require npm.
 
 ### Plugin market (Discover)
 
@@ -46,7 +52,7 @@ If the profile has no **Discover** tab, enable the optional `@deepseek-ai/dsh-ex
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-Choose **Xingchi Session Continuity → Install**. The market index uses a Git source pinned to a commit and still installs through Plugin Manager; it is not an automatically listed public DSH marketplace entry.
+Choose **Xingchi session continuity → Install** for **`@bohandsome88-art/xingchi-session-continuity`**. The legacy `@local/xingchi-session-continuity` entry retains versions 1.0.2–1.0.4; use the new entry for 1.0.5 onward. The market index uses a Git source pinned to a commit and still installs through Plugin Manager; it is not an automatically listed public DSH marketplace entry.
 
 ### Local installation
 
