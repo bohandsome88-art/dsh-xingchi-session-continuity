@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Xingchi plugins",
+    "vi": "Plugin Xingchi"
+  },
+  "plugins": [
+    {
+      "name": "@local/xingchi-session-continuity",
+      "title": {
+        "en": "Xingchi session continuity",
+        "vi": "Tiếp tục phiên Xingchi"
+      },
+      "description": {
+        "en": "Creates safe checkpoints and fresh Xingchi request sessions before the 100-response limit.",
+        "vi": "Tự checkpoint và làm mới phiên gửi Xingchi trước giới hạn 100 phản hồi."
+      },
+      "icon": "../icon.svg",
+      "author": "bohandsome88-art",
+      "homepage": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
+      "repository": {
+        "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity"
+      },
+      "versions": [
+        {
+          "version": "1.0.1",
+          "publishTimestamp": 1796961970,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
+            "commit": "431dcf79cbfbce61ca15d058554dd5149e31520c"
+          },
+          "engines": {
+            "dsh": "0.2.2-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
