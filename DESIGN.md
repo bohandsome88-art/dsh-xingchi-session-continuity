@@ -1,34 +1,81 @@
 # Xingchi session continuity design
 
-## Goal
+## Goal and scope
 
-Prevent unfinished work on `custom-xingchi` from reaching the gateway's 100-response session ceiling while the current DSH conversation, live Agent, queued inputs, jobs and Agent Teams remain in place.
+Keep unfinished `custom-xingchi` work in the current DSH conversation by checkpointing an old history prefix and rotating the upstream request affinity before the gateway's reported 100-item ceiling. The live Agent, original Session, queued inputs, jobs and Agent Teams retain their existing ownership. The bundle does not create a replacement conversation or migrate runtime objects.
 
-## Approaches
+A removable Host row registers one `BasicCompactionEngine` subclass with inherited automatic hooks disabled (`auto: false`). Its Host pre-step and exact-error listeners act on `custom-xingchi`; existing Agent preset compaction rows remain in place. The implementation is in [index.js](./index.js), and the insertion-only bundle patch is [cordis.patch.yml](./cordis.patch.yml).
 
-- **Keep the DSH conversation and rotate its Xingchi request identity:** compact the old request history safely, then send the next request under a new upstream session identity. This preserves local runtime ownership and is the selected approach.
-- **Move to a new DSH conversation:** requires handoff at a turn boundary and changes ownership; live jobs, queued work and teams cannot be promised to transfer intact. Out of scope.
+## Threshold and safe selection
 
-A removable Host bundle registers a root compaction service with its inherited automatic hooks disabled. Its unscoped Host listeners can observe Agent events from preset scopes, but the added pre-step listener acts only on `custom-xingchi`; the Agent's existing preset compaction remains available. Host request-header middleware derives a stable Xingchi identity from local Session id and surface replacement generation. Header rotation without compacting would still send the old history; native `/compact` also advances the surface generation, so the plugin's added value is automatic early checkpointing and exact-error recovery.
+The current constants are **88 assistant output items**, **22 retained items**, and a **65536-token summary cap**. They are fixed implementation values, not new user-configurable controls.
 
-## Behavior
+- Count each non-empty assistant text block, reasoning block and tool-call block separately, with a minimum of one item per assistant message. User messages and tool results do not add to this local counter.
+- Before a Xingchi step, attempt compaction when the visible Session surface reaches at least 88 items. A matching pressure-compaction call also uses this item policy.
+- Walk backward to retain at least 22 items when available, keep the leading system message outside the replacement, and move the boundary backward until native tool pairing is balanced. A large tool batch can require retaining more than 22 items. If there is no non-empty safe prefix, return without compacting.
+- Use the native transaction to validate the region, open/close the compaction bracket, reject changed surfaces, and require a replacement smaller than the selected history. Original events stay in the log. The checkpoint cites the native start/summary records and selected source events; only the active surface is replaced.
 
-- Target only provider `custom-xingchi`, even though the bundle's Host listeners can observe Agent events from preset scopes. The inherited automatic compaction hooks stay off; the plugin's own pre-step listener checkpoints only Xingchi requests, and existing preset compaction remains in place for other behavior.
-- Before a step, count model output items conservatively and invoke the existing compaction transaction at 80 items, leaving a recent tail. Preserve tool-call/result pairs and the leading system prompt.
-- Summarize selected history with one isolated user request. Include original roles and tool records as quoted data; retain the user's intent, latest corrections, exact paths, completed actions, pending work and next action. Keep the original DSH log intact and append the native compact checkpoint.
-- Derive a stable Xingchi request identity from the local session and its committed surface replacement generation. A successful checkpoint therefore changes the upstream identity, including after restart.
-- On an exact `session_turn_limit_exceeded` failure, allow one safe compaction and retry for that step. Let unrelated 400 errors, cancellation, failed or truncated summaries, and repeated rejection remain terminal.
-- Package the behavior as its own Host-only bundle. Its patch inserts the root service while leaving preset compaction rows untouched; inherited automatic hooks stay disabled, and the new pre-step/error listeners act only on `custom-xingchi`. Disabling or removing this bundle removes its row and runtime listeners, restoring the exact lower-layer composition. Do not edit the user's profile patch or DSH source, and do not run install scripts.
-- Include Vietnamese/English inventory metadata and an original icon. Keep the package in the workspace; install through the normal plugin manager.
-- Disabling or removing the bundle restores DSH configuration and plugin behavior. A compact checkpoint already committed to a Session remains there; the original events remain in the log, but the active surface stays compacted.
+The counter is a conservative local estimate. Adapter serialization, a single large parallel-tool response, or gateway-specific accounting can exceed the assumed headroom. Native replay and a new affinity value do not guarantee acceptance of an oversized summary request.
 
-## Constraints and limits
+## Native summarization and request identity
 
-- Tested runtime target: DSH `0.2.2-rc.1`.
-- The plugin does not create a new DSH chat or transfer Agent/job ownership.
-- Xingchi's counter and accepted affinity fields are gateway behavior. The DSH session log and request headers are controllable; an upstream account-wide limit or undocumented gateway rule cannot be guaranteed away.
-- Default threshold: 80 response items, with a small configurable surface only if the runtime schema safely supports it; summary output cap: 20480 tokens.
+Delegate to the installed public `BasicCompactionEngine.prototype.summarize` with the exact original `input`, real Agent and original `agent.session`. Use a per-call engine/context receiver and a local LLM facade; do not clone or proxy the Agent/Session, mutate shared services or config, copy the native compaction instruction, or replace native replay with flattened JSON.
 
-## Acceptance
+The native engine constructs the replay prefix from the system head, selected messages and request-header tool schemas. Its summarizer appends the native compaction instruction, supplies `agent.session.toolHistory()`, and produces native summary metadata including raw output and usage. The wrapper forwards those semantics and captures the terminal finish. A summary must finish explicitly with `stop`; nonempty text is required, and reasoning may accompany it (preserved in `rawOutput`, excluded from the checkpoint's text-only `summary`). Native `max-tokens` truncation errors, `tool-calls`, missing finish, stream failures and cancellation must reject. Empty, unsupported or insufficiently smaller summaries remain subject to native validation.
 
-A real runtime check shows early compaction below the provider ceiling, a fresh stable Xingchi identity after the durable checkpoint, restored-session consistency, safe tool pairing, and bounded handling of exact errors. The live profile shows the intended plugin metadata and active service replacement. No claim of end-to-end Xingchi acceptance without a provider call.
+Normalize `maxTokens` to 65536 for the plugin's global config and every model policy before native validation/freezing, using detached objects so the caller's config is unchanged. This is the requested cap and recorded native summary metadata. The installed pi-ai simple-options path may lower the actual request budget to fit remaining context; model metadata and fake-wire checks do not establish the real gateway's accepted output limit.
+
+Each summary invocation gets a fresh `randomUUID()`. Keep the native options containing the original Session id for recall checks, and change only the copy dispatched to the real LLM to use the UUID as `sessionId`. For Xingchi/Responses, the adapter carries it into `prompt_cache_key` when caching is enabled and into these four affinity headers:
+
+```text
+x-session-affinity
+x-session-id
+x-opencode-session
+x-opencode-session-id
+```
+
+Preserve `x-client-request-id`. Ordinary Xingchi conversation requests use a deterministic opaque affinity derived from `(session.id, session.surface.replaceGeneration)`. A committed checkpoint changes that affinity; restoring the same Session and generation reproduces it. Summary UUIDs are separate and never reused across wrapper invocations.
+
+## Fetch admission and cancellation
+
+Run the native summary, including async stream iteration, inside an `AsyncLocalStorage` scope. A stable per-service owner token identifies the scope across Cordis traceable receivers. The scope retains the original Agent, original native options, UUID, combined signal, observed finish and original guard error.
+
+The scoped global-fetch dispatcher performs `beforeFetch` with the original options, then synchronously rechecks `denyAuxiliary` against the original Session, `guardLlm`, `guardFetch` and the signal before calling the captured fetch with `redirect: 'error'`. There is no intervening await after those final synchronous checks. This protects manual summaries without a current Agent initiator and recall changes during credential resolution or the `beforeFetch` continuation gap. Preserve the original recall error through SDK error conversion. Unscoped fetch calls pass through unchanged.
+
+Combine each caller signal with a plugin lifetime signal. Manual `compactNow` forwards the combined signal and `sourceCommandId` to native maintenance, preserving native selection, lifecycle and persistence; caller cancellation or unload before commit closes a failed bracket without replacing the surface. Unload aborts pending summaries and removes the plugin's event/header hooks; it restores the captured global fetch only if its dispatcher is still the outermost wrapper.
+
+**Wrapper limit:** an unrelated async fetch wrapper that captured this dispatcher earlier can resume after its own await and physically dispatch after the final guard, even if recall protection changes in between. Out-of-order unload can also leave or restore an inactive transparent dispatcher. Arbitrary wrapper-stack cooperation is not guaranteed.
+
+The installed native automatic `compactRegion` transaction does not recheck cancellation after summary resolution in the same way as its manual path. To cover that gap, the override creates a **per-operation `compactRegion` receiver** with a wrapped meter returned by `regionDependencies()`. `measure` forwards to the real meter and then checks the combined signal. Native stability validation calls that meter immediately before its synchronous commit, so a caller cancellation or plugin unload after summary resolution rejects before surface replacement. `estimateMessage` continues to use the original meter. No shared meter, Session method or prototype is patched by this repair.
+
+**Compatibility dependency:** `regionDependencies()` is undocumented runtime machinery in installed `@deepseek-ai/dsh-compaction-basic` **0.2.2-rc.1**. The repair relies on that version's dependency shape and pre-commit meter ordering. Reinspect and rerun the cancellation regressions before upgrading DSH; this is not a supported cross-version extension guarantee. A pre-commit failure can append a closed failed compaction bracket while leaving original surface nodes intact. Cancellation after a successful synchronous commit does not roll back that commit.
+
+## Recovery and durability
+
+On the exact `session_turn_limit_exceeded` code, allow at most one recovery attempt per Agent turn/step. Accept the direct failure code or the exact JSON code inside the installed adapter's HTTP-400/`INVALID_REQUEST` envelope; prose mentioning the code is insufficient. Recovery requests retry only after `compactPrefix` advances the generation, `ctx.sessions.flush(session)` returns exactly `true`, and the turn signal remains live. Unrelated failures, repeated limit errors, failed or incomplete summaries, cancelled operations and unsuccessful flushes do not authorize retry.
+
+The native automatic transaction commits before the plugin's durability flush. A thrown flush or `false` result may therefore leave an in-memory checkpoint whose disk persistence is unconfirmed. Keep native state and source events rather than invent rollback events, and do not request recovery retry. A later cancellation also cannot undo a checkpoint already committed. A failed pre-step checkpoint logs a warning and lets the ordinary request proceed unless the caller's turn signal is aborted; it is not a guarantee of continuation past the gateway limit.
+
+## Distribution and lifecycle
+
+Use installed DSH packages through the real CLI entry, Node built-ins and no install scripts or new dependencies. Non-CLI embedding is outside the tested loader path. The bundle patch adds only its own Host row and leaves lower-layer root/preset rows untouched. Disabling/removing that row reverses the bundle's composition change and runtime hooks. Already committed checkpoints and their compacted surfaces remain in their Sessions after removal, with original events retained in the log.
+
+The release is installed from GitHub through the Harness Plugin Manager. Version 1.0.1 pins `engines.dsh` to exactly `0.2.2-rc.1` because cancellation safety depends on that native implementation. A separate custom Discover index at `market/index.json` pins the release's full Git commit; adding that source is required for its market entry to appear. The native dsh-go installer is outside the verified distribution path.
+
+Local installation links the source directory, so the directory must remain available until removal. English/Vietnamese metadata and the icon are exported by [package.json](./package.json). Design and check files are source-review resources; the package's `files` list does not ship them all.
+
+## Verification and acceptance limits
+
+Run from the source directory:
+
+```sh
+node --check index.js && node --check check.mjs && node --check wire-check.mjs
+node check.mjs
+node wire-check.mjs
+```
+
+[check.mjs](./check.mjs) uses real Cordis/Session with fake LLM, meter and flush services to check thresholds, native replay, policy normalization, source retention, restored identity, safe tool boundaries, exact-error recovery, false/throwing flushes, finish rejection, cancellation and unload. Its persistence assertions exercise the protocol rather than real disk durability.
+
+[wire-check.mjs](./wire-check.mjs) defaults to the production class and uses actual `ReactLoopAgent` instances, original Sessions, native DSH services, pi-ai and OpenAI SDK with fake credentials and HTTP responses. Its scope includes UUID/header/cache propagation, replay/tool identity, recall denial at fetch admission, concurrent scopes, HTTP failures, cancellation, native commit metadata and unload. A loopback HTTP server checks redirect refusal. `--independent` evaluates a candidate bridge only and is not production acceptance evidence. Require a fresh successful default-mode run after the final implementation/test edits; a prior candidate-bridge pass or a suite still being expanded does not provide signoff.
+
+The final default local suites and independent review passed. After a supported bundle toggle returned `application: applied`, Host Config inspection of the active row returned the build marker `xingchi-continuity-live:20261211-a`; the installed package and reviewed workspace file resolve to the same inode. This attests the marked class generation is active, not rendered inventory appearance. Real Xingchi requests, the gateway's exact 100-item accounting with native replay and large parallel batches, the live 65536 budget, real disk durability, and arbitrary fetch-wrapper cooperation remain unverified end to end. Do not claim a complete solution to an upstream account-wide or undocumented gateway policy without a real provider check.

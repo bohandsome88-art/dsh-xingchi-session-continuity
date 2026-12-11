@@ -1,7 +1,12 @@
 {
   "name": "@local/xingchi-session-continuity",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
+  "engines": { "dsh": "0.2.2-rc.1" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity.git"
+  },
   "type": "module",
   "description": "Checkpoint long custom-xingchi conversations before the gateway session response limit.",
   "exports": {

@@ -1,21 +1,69 @@
 # Tiếp tục phiên Xingchi
 
-Bundle này hoạt động với provider `custom-xingchi`. Khi lịch sử đạt 80 mục phản hồi, nó thay phần đầu lịch sử bằng checkpoint DSH an toàn và dùng mã affinity mới ở các request gửi Xingchi. Mỗi khối văn bản, reasoning và lời gọi công cụ được đếm riêng; plugin giữ khoảng 18 mục gần nhất và giới hạn đầu ra tóm tắt ở 20.480 token. Các cặp gọi công cụ/kết quả không bị tách; log sự kiện gốc vẫn được lưu trong session. Compaction hiện có trong preset Agent vẫn hoạt động cho provider khác và các hành vi còn lại.
+Bundle bổ sung checkpoint tự động cho provider `custom-xingchi` ngay trong cuộc trò chuyện DSH hiện tại. Trước mỗi bước, nếu lịch sử đang hiển thị có ít nhất **88 mục đầu ra assistant**, plugin chọn một đoạn đầu an toàn để tóm tắt và giữ khoảng **22 mục gần nhất**. Mỗi khối text không rỗng, reasoning và lời gọi công cụ được đếm riêng; mỗi assistant message được tính ít nhất một mục. Đây là phép đếm cục bộ thận trọng, chưa phải phép đo bộ đếm thật của gateway.
 
-## Cài từ source
+Plugin giữ system prompt đầu lịch sử và không cắt ngang cặp gọi công cụ/kết quả. Ranh giới an toàn có thể khiến phần giữ lại lớn hơn 22 mục; nếu không có đoạn đầu phù hợp thì không tạo checkpoint. Agent, Session, công việc đang chạy và quyền sở hữu Agent Teams vẫn ở cuộc trò chuyện hiện tại. Log sự kiện gốc được giữ nguyên; checkpoint thay phần tương ứng trên bề mặt dùng cho request tiếp theo.
 
-Clone repository này, rồi dùng Plugin Manager của DSH để cài bundle từ đường dẫn tuyệt đối tới thư mục vừa clone. Bundle dùng các thư viện đã có trong DSH; không cần chạy `npm install` trong thư mục source. Cài đặt local liên kết tới thư mục đó, vì vậy giữ nguyên thư mục cho tới khi gỡ bundle.
+## Cách tóm tắt và đổi phiên request
 
-## Bật, tắt và gỡ
+Plugin gọi trực tiếp `BasicCompactionEngine.summarize(input, agent, signal)` của DSH với đúng input replay, Agent thật và Session gốc. DSH gửi lại system prompt, các message theo vai trò ban đầu, tool schemas và `session.toolHistory()`, rồi thêm chỉ dẫn compaction native. Lịch sử không được ép thành JSON trong một user message.
 
-Bundle có thể bật/tắt trong Plugin Manager. Khi tắt hoặc gỡ bundle, patch hoàn nguyên về đúng composition trước khi cài; các listener và header rewrite của plugin được tháo. Không sửa file profile hay mã nguồn DSH.
+Mỗi lần gọi tóm tắt có một `randomUUID()` mới làm `sessionId` của request LLM. Với route Xingchi/Responses đang kiểm tra, UUID này đi vào `prompt_cache_key` và bốn header `x-session-affinity`, `x-session-id`, `x-opencode-session`, `x-opencode-session-id`; `x-client-request-id` được giữ nguyên. Các request hội thoại thông thường dùng affinity ổn định suy ra từ Session id và `surface.replaceGeneration`, nên checkpoint đã commit làm đổi affinity và khôi phục Session vẫn giữ được giá trị đó.
 
-Checkpoint đã được ghi vào chat vẫn còn sau khi tắt/gỡ. Log gốc vẫn nằm trong lịch sử sự kiện, còn phần bề mặt dùng cho các lượt tiếp theo giữ dạng checkpoint.
+Giới hạn đầu ra tóm tắt được chuẩn hóa thành **65536 token** ở cả cấu hình chung và từng model policy, không sửa object cấu hình của bên gọi. Đây là trần được yêu cầu; pi-ai có thể giảm ngân sách theo dung lượng context còn lại, và gateway vẫn có thể từ chối. Chỉ đầu ra có finish rõ ràng là `stop` được chấp nhận. Reasoning được phép đi cùng text hợp lệ: native `rawOutput` giữ cả hai, nhưng checkpoint chỉ lưu phần text. `max-tokens`, `tool-calls`, thiếu finish, lỗi stream, hoặc tóm tắt không đủ điều kiện native đều không được commit thành checkpoint.
 
-## Giới hạn
+## Tương thích và hủy thao tác
 
-Plugin chỉ thay đổi route `custom-xingchi`. Lỗi `session_turn_limit_exceeded` được retry tối đa một lần sau khi checkpoint được tạo và flush thành công; lỗi 400 khác, hủy lượt hoặc checkpoint tóm tắt không hoàn chỉnh không được retry. Nếu flush lỗi sau khi DSH đã commit checkpoint trong bộ nhớ, plugin giữ trạng thái native và log gốc, không retry; checkpoint đó có thể chưa được lưu đầy đủ xuống đĩa. Gateway Xingchi vẫn có thể áp giới hạn cấp tài khoản hoặc quy tắc affinity khác. Trần tóm tắt 20.480 token phù hợp giới hạn đầu ra khai báo trong cấu hình model; chưa được thử bằng request Xingchi thật.
+Mục tiêu tương thích hiện tại là DSH **0.2.2-rc.1**, Node.js **24.22.1**, với các package đã cài trong CLI DSH. Cách nạp module hiện dựa vào CLI entry; host nhúng theo cách khác chưa được kiểm tra.
 
-Bản này được kiểm tra trên DSH 0.2.2-rc.1 và Node.js 24.22.1, nạp các thư viện có sẵn từ CLI DSH. Cài đặt local liên kết trực tiếp tới thư mục bundle này; giữ thư mục cho tới khi gỡ bundle. Tắt/gỡ bundle trong Plugin Manager để trở về cấu hình DSH ban đầu.
+**Điểm phụ thuộc nội bộ:** sửa lỗi hủy ngay sau khi tóm tắt hoàn tất dùng `regionDependencies()` chưa được tài liệu hóa của `@deepseek-ai/dsh-compaction-basic` **0.2.2-rc.1**. Mỗi lần `compactRegion` có receiver riêng và bọc token meter để kiểm tra signal ngay sau phép đo stability native, trước commit đồng bộ. Cách này chặn thay bề mặt khi lượt bị hủy hoặc plugin bị unload ở khoảng sau khi summary resolve. Phải kiểm tra lại luồng này khi nâng DSH; không có cam kết tương thích với phiên bản khác.
 
-Chạy `node --check index.js && node --check check.mjs && node check.mjs` từ thư mục repository. Bài kiểm tra hiện dùng DSH đã cài tại `/opt/dsh`, Cordis và Session thật với bộ giả lập LLM; khả năng gateway Xingchi thật chấp nhận phiên mới và hình ảnh hiển thị trong Plugin Manager chưa được xác minh.
+Signal của bên gọi được kết hợp với signal vòng đời plugin. Manual `compactNow` chuyển signal kết hợp vào luồng maintenance native và giữ `sourceCommandId`; hủy trước commit có thể ghi cặp sự kiện compaction thất bại nhưng giữ nguyên bề mặt. Lớp fetch chỉ áp dụng trong scope tóm tắt, kiểm tra recall/cancellation lại ngay trước khi gửi và từ chối redirect; các lỗi guard gốc được giữ lại. Hủy hoặc lỗi lưu trữ xảy ra sau commit không hoàn tác checkpoint đã commit.
+
+## Cài bằng GitHub hoặc Plugin market
+
+Bundle này dành cho Host Cordis. Các bước dưới đây áp dụng cho **DSH Harness Web → Plugins** trên DSH **0.2.2-rc.1**; gói khóa đúng phiên bản này vì dùng API nội bộ của compaction. Trình cài plugin native của dsh-go chưa được xác minh.
+
+### GitHub trực tiếp
+
+Mở **Plugins → Install plugin**, nhập đúng spec GitHub có tiền tố:
+
+```text
+github:bohandsome88-art/dsh-xingchi-session-continuity
+```
+
+Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
+
+### Plugin market (Discover)
+
+Nếu profile chưa có **Discover**, bật bundle tùy chọn `@deepseek-ai/dsh-experimental-plugin-market-bundle`. Trong **Plugins → Discover → Add index source**, thêm URL index:
+
+```text
+https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
+```
+
+Chọn **Xingchi Session Continuity → Install**. Index market dùng Git source khóa commit và vẫn cài qua Plugin Manager; không phải một danh sách market công khai tự động của DSH.
+
+### Cài local
+
+Dùng Plugin Manager của DSH để cài bundle từ đường dẫn tuyệt đối tới thư mục source. Không cần chạy `npm install`; bundle dùng package đã có trong DSH và không khai báo install script. Cài local liên kết tới thư mục này, vì vậy giữ nguyên thư mục cho tới khi gỡ bundle.
+
+Bundle thêm một Host row riêng, giữ `auto` kế thừa ở trạng thái tắt và không sửa các row compaction trong Agent preset. Có thể bật/tắt hoặc gỡ trong Plugin Manager; khi tháo, listener/header rewrite của bundle được gỡ và pending summary bị hủy. Wrapper fetch không được bảo đảm phối hợp với mọi wrapper khác: wrapper bất đồng bộ đã giữ dispatcher cũ có thể tiếp tục gửi sau khi guard cuối đã chạy nếu trạng thái recall đổi trong lúc nó chờ; unload không theo thứ tự có thể để lại hoặc khôi phục một dispatcher đã inactive. Bundle không sửa trực tiếp source DSH hay file profile.
+
+## Retry, lưu trữ và giới hạn xác minh
+
+Lỗi có code chính xác `session_turn_limit_exceeded` được phục hồi tối đa một lần cho mỗi turn/step. Plugin chỉ yêu cầu retry sau khi có checkpoint mới, flush trả về đúng `true` và lượt chưa bị hủy. Lỗi 400 khác, lỗi tóm tắt, hủy và flush thất bại không cho phép retry phục hồi. Khi checkpoint tự động trước bước thất bại, plugin ghi cảnh báo rồi để lượt thử request bình thường nếu signal của lượt chưa bị hủy.
+
+Transaction native commit trước lần flush do plugin yêu cầu. Nếu flush ném lỗi hoặc trả về `false`, checkpoint có thể đã thay bề mặt trong bộ nhớ nhưng chưa được lưu đầy đủ xuống đĩa; plugin không tự rollback và không yêu cầu retry lỗi giới hạn trong trường hợp đó.
+
+Từ thư mục source, chạy:
+
+```sh
+node --check index.js && node --check check.mjs && node --check wire-check.mjs
+node check.mjs
+node wire-check.mjs
+```
+
+[check.mjs](./check.mjs) dùng Cordis và Session thật với LLM, token meter và flush giả lập. [wire-check.mjs](./wire-check.mjs) mặc định kiểm tra implementation thật với Agent/Session, dịch vụ DSH, pi-ai và OpenAI SDK đã cài; credentials và phản hồi HTTP được giả lập, redirect dùng server loopback. Chế độ `--independent` chỉ kiểm tra bridge thử nghiệm, không thay thế kết quả của implementation thật. Cần cả hai check thành công trên source cuối cùng trước khi kết luận các regression cục bộ đã qua.
+
+Các check này không chứng minh gateway Xingchi thật chấp nhận phiên mới, ngân sách 65536 token, giới hạn 100 mục với native replay hoặc một lô nhiều tool call. Replay tóm tắt vẫn chứa assistant/tool turns; đổi UUID không làm request đó ngắn hơn. Lần bật lại bundle hiện tại trả về `application: applied`; sau khi thêm build marker `xingchi-continuity-live:20261211-a`, Config inspector đọc đúng marker từ schema của row Host đang hoạt động. Điều này xác nhận class generation đang chạy đã nạp revision được đánh dấu, bên cạnh việc package cài đặt liên kết đúng inode source. Không xác nhận cách mục inventory được render. Khả năng lưu xuống đĩa thật và tương tác với wrapper fetch khác vẫn chưa được xác minh đầu cuối.
