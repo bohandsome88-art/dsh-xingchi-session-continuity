@@ -1,4 +1,6 @@
 - insert:
     - id: xingchi-session-continuity
       name: '@local/xingchi-session-continuity'
+      isolate:
+        compaction: true
       config: {}

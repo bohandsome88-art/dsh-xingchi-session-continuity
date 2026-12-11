@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // Use the actual CLI entry without installing a global module-resolution hook.
 const runtimeRequire = createRequire('/opt/dsh/probe.cjs');
 const savedEntry = process.argv[1];
 process.argv[1] = runtimeRequire.resolve('@deepseek-ai/dsh/lib/bin.js');
-const { Context, Service } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis')).href);
+const { Context, Service, symbols } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis')).href);
 const { Session, SessionId, SESSION_FORMAT_VERSION } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-session')).href);
+const { default: BasicCompactionEngine } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-compaction-basic')).href);
+const { default: Loader } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/cordis-plugin-loader')).href);
+const { composeEntries, loadOverlayPatches } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-app-boot')).href);
+const { scopeTarget } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-scope')).href);
 const { dshGoRecall, createSystemMessage, createUserMessage, createAssistantMessage, createToolResultMessage } = await import(pathToFileURL(runtimeRequire.resolve('@deepseek-ai/dsh-llm')).href);
 const { default: Continuity, responseItems, xingchiSessionId } = await import('./index.js').catch(error => {
   if (error.code === 'ERR_MODULE_NOT_FOUND' && error.url?.endsWith('/index.js')) return {};
@@ -76,12 +80,6 @@ try {
   await ctx.plugin(TestSessions);
   await ctx.plugin(TestLlm);
   await ctx.plugin(TestTokenMeter);
-  const config = { maxTokens: 2048, modelPolicies: [{ provider: 'custom-xingchi', model: 'test', maxTokens: 4096 }] };
-  const configBefore = structuredClone(config);
-  let continuityFiber = await ctx.plugin(Continuity, config);
-  assert.deepEqual(config, configBefore, 'cap normalization must not mutate caller config');
-  assert.equal(ctx.compaction.config.maxTokens, 65536);
-  assert.equal(ctx.compaction.config.modelPolicies[0].maxTokens, 65536);
   const source = { provider: 'custom-xingchi', model: 'test' };
   const toolSchema = { name: 'read', description: 'Read a file', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } };
   const text = value => [{ type: 'text', text: value }];
@@ -106,6 +104,50 @@ try {
       ...source, sessionId, baseURL: 'https://api.xingchiapi.com',
     }, headers, () => headers);
   };
+
+  await ctx.plugin(Loader, { baseUrl: new URL('./package.json', import.meta.url).href });
+  const nativeFiber = await ctx.plugin(BasicCompactionEngine, { auto: false });
+  const nativeCompaction = ctx.get('compaction')[symbols.original];
+  assert.equal(nativeCompaction.ctx.fiber.uid, nativeFiber.uid);
+  const [bundleRow] = composeEntries([loadOverlayPatches('dsh', fileURLToPath(new URL('./cordis.patch.yml', import.meta.url)))]);
+  await ctx.loader.create(bundleRow);
+  await ctx.loader.await();
+  const installedEntry = ctx.loader.resolve(bundleRow.id);
+  assert.equal(installedEntry.fiber?.state, 2, 'the bundle must activate alongside the default compaction engine');
+  assert.equal(ctx.get('compaction')[symbols.original], nativeCompaction, 'installing the bundle must preserve native compaction');
+  const installedCompaction = installedEntry.fiber.ctx.get('compaction')[symbols.original];
+  assert.notEqual(installedCompaction, nativeCompaction);
+  assert.equal(installedCompaction.constructor, Continuity);
+  assert.equal(installedCompaction.ctx.fiber.uid, installedEntry.fiber.uid);
+  const installed = fixture('installed-composition', 88);
+  const scopedHeaders = () => {
+    const headers = new Headers();
+    return ctx.waterfall(scopeTarget(installed, installed), 'llm-pi-ai/request-headers', {
+      ...source, sessionId: installed.session.id, baseURL: 'https://api.xingchiapi.com',
+    }, headers, () => headers);
+  };
+  assert.equal(scopedHeaders().get('x-session-id'), xingchiSessionId(installed.session));
+  await ctx.waterfall(scopeTarget(installed, installed), 'agent/pre-step', payload(installed), next);
+  assert.equal(responseItems(installed.session), 22, 'the isolated Host engine receives scoped pre-step events');
+  const installedRecovery = fixture('installed-recovery', 65);
+  assert.deepEqual(await ctx.waterfall(scopeTarget(installedRecovery, installedRecovery), 'agent/request-error', {
+    agent: installedRecovery, provider: source.provider, signal, turn: 1, step: 66, failure: { code: 'session_turn_limit_exceeded' },
+  }, async () => undefined), { kind: 'retry' });
+  assert.equal(responseItems(installedRecovery.session), 22, 'the isolated Host engine receives scoped request errors');
+  await ctx.loader.remove(bundleRow.id);
+  await ctx.loader.await();
+  assert.equal(scopedHeaders().get('x-session-id'), null, 'removing the bundle removes its header hook');
+  assert.equal(ctx.get('compaction')[symbols.original], nativeCompaction);
+  await nativeFiber.dispose();
+  requests.length = 0;
+  flushes = 0;
+  flushedSessions.length = 0;
+  const config = { maxTokens: 2048, modelPolicies: [{ provider: 'custom-xingchi', model: 'test', maxTokens: 4096 }] };
+  const configBefore = structuredClone(config);
+  let continuityFiber = await ctx.plugin(Continuity, config);
+  assert.deepEqual(config, configBefore, 'cap normalization must not mutate caller config');
+  assert.equal(ctx.compaction.config.maxTokens, 65536);
+  assert.equal(ctx.compaction.config.modelPolicies[0].maxTokens, 65536);
 
   const early = fixture('early', 87);
   assert.equal(responseItems(early.session), 87);

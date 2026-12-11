@@ -4,7 +4,7 @@
 
 Keep unfinished `custom-xingchi` work in the current DSH conversation by checkpointing an old history prefix and rotating the upstream request affinity before the gateway's reported 100-item ceiling. The live Agent, original Session, queued inputs, jobs and Agent Teams retain their existing ownership. The bundle does not create a replacement conversation or migrate runtime objects.
 
-A removable Host row registers one `BasicCompactionEngine` subclass with inherited automatic hooks disabled (`auto: false`). Its Host pre-step and exact-error listeners act on `custom-xingchi`; existing Agent preset compaction rows remain in place. The implementation is in [index.js](./index.js), and the insertion-only bundle patch is [cordis.patch.yml](./cordis.patch.yml).
+A removable Host row registers one `BasicCompactionEngine` subclass with inherited automatic hooks disabled (`auto: false`) and its own `compaction` service realm (`isolate.compaction: true`). Its unscoped Host listeners still receive agent-scoped pre-step and exact-error events for `custom-xingchi`. Existing root/Agent preset engines and `/compact` routing remain native; their summaries do not acquire the private Xingchi engine's UUID, finish validation or token policy. The implementation is in [index.js](./index.js), and the insertion-only bundle patch is [cordis.patch.yml](./cordis.patch.yml).
 
 ## Threshold and safe selection
 
@@ -60,7 +60,7 @@ The native automatic transaction commits before the plugin's durability flush. A
 
 Use installed DSH packages through the real CLI entry, Node built-ins and no install scripts or new dependencies. Non-CLI embedding is outside the tested loader path. The bundle patch adds only its own Host row and leaves lower-layer root/preset rows untouched. Disabling/removing that row reverses the bundle's composition change and runtime hooks. Already committed checkpoints and their compacted surfaces remain in their Sessions after removal, with original events retained in the log.
 
-The release is installed from GitHub through the Harness Plugin Manager. Version 1.0.1 pins `engines.dsh` to exactly `0.2.2-rc.1` because cancellation safety depends on that native implementation. A separate custom Discover index at `market/index.json` pins the release's full Git commit; adding that source is required for its market entry to appear. The native dsh-go installer is outside the verified distribution path.
+The release is installed from GitHub through the Harness Plugin Manager. Version 1.0.2 pins `engines.dsh` to exactly `0.2.2-rc.1` because cancellation safety depends on that native implementation. A separate custom Discover index at `market/index.json` pins the release's full Git commit; adding that source is required for its market entry to appear. The native dsh-go installer is outside the verified distribution path.
 
 Local installation links the source directory, so the directory must remain available until removal. English/Vietnamese metadata and the icon are exported by [package.json](./package.json). Design and check files are source-review resources; the package's `files` list does not ship them all.
 
@@ -74,7 +74,7 @@ node check.mjs
 node wire-check.mjs
 ```
 
-[check.mjs](./check.mjs) uses real Cordis/Session with fake LLM, meter and flush services to check thresholds, native replay, policy normalization, source retention, restored identity, safe tool boundaries, exact-error recovery, false/throwing flushes, finish rejection, cancellation and unload. Its persistence assertions exercise the protocol rather than real disk durability.
+[check.mjs](./check.mjs) loads the shipped YAML through the actual Loader beside a native compaction instance, checks scoped pre-step/error/header hooks and native service preservation after removal, then uses real Cordis/Session with fake LLM, meter and flush services to check thresholds, native replay, policy normalization, source retention, restored identity, safe tool boundaries, exact-error recovery, false/throwing flushes, finish rejection, cancellation and unload. Its persistence assertions exercise the protocol rather than real disk durability.
 
 [wire-check.mjs](./wire-check.mjs) defaults to the production class and uses actual `ReactLoopAgent` instances, original Sessions, native DSH services, pi-ai and OpenAI SDK with fake credentials and HTTP responses. Its scope includes UUID/header/cache propagation, replay/tool identity, recall denial at fetch admission, concurrent scopes, HTTP failures, cancellation, native commit metadata and unload. A loopback HTTP server checks redirect refusal. `--independent` evaluates a candidate bridge only and is not production acceptance evidence. Require a fresh successful default-mode run after the final implementation/test edits; a prior candidate-bridge pass or a suite still being expanded does not provide signoff.
 

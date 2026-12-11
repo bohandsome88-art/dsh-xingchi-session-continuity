@@ -32,7 +32,7 @@ Mở **Plugins → Install plugin**, nhập đúng spec GitHub có tiền tố:
 github:bohandsome88-art/dsh-xingchi-session-continuity
 ```
 
-Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
+Bản sửa lỗi đăng ký trùng compaction là **1.0.2**; để khóa đúng bản này, nhập `github:bohandsome88-art/dsh-xingchi-session-continuity#v1.0.2`. Có thể dùng URL đầy đủ `https://github.com/bohandsome88-art/dsh-xingchi-session-continuity`, hoặc khóa một commit bằng `#<commit>`. Chuỗi trần `bohandsome88-art/dsh-xingchi-session-continuity` không phải spec hợp lệ của Plugin Manager. Cách này cài trực tiếp từ GitHub, không cần npm.
 
 ### Plugin market (Discover)
 
@@ -48,7 +48,9 @@ Chọn **Xingchi Session Continuity → Install**. Index market dùng Git source
 
 Dùng Plugin Manager của DSH để cài bundle từ đường dẫn tuyệt đối tới thư mục source. Không cần chạy `npm install`; bundle dùng package đã có trong DSH và không khai báo install script. Cài local liên kết tới thư mục này, vì vậy giữ nguyên thư mục cho tới khi gỡ bundle.
 
-Bundle thêm một Host row riêng, giữ `auto` kế thừa ở trạng thái tắt và không sửa các row compaction trong Agent preset. Có thể bật/tắt hoặc gỡ trong Plugin Manager; khi tháo, listener/header rewrite của bundle được gỡ và pending summary bị hủy. Wrapper fetch không được bảo đảm phối hợp với mọi wrapper khác: wrapper bất đồng bộ đã giữ dispatcher cũ có thể tiếp tục gửi sau khi guard cuối đã chạy nếu trạng thái recall đổi trong lúc nó chờ; unload không theo thứ tự có thể để lại hoặc khôi phục một dispatcher đã inactive. Bundle không sửa trực tiếp source DSH hay file profile.
+Bundle thêm một Host row riêng với `isolate.compaction: true`, giữ `auto` kế thừa ở trạng thái tắt để không đăng ký trùng dịch vụ đã có. Các row compaction ở root/Agent preset và lệnh `/compact` vẫn dùng engine native; cấu hình 65536 token và UUID mới của plugin áp dụng cho các lần tóm tắt do engine Xingchi thực hiện, không thay cấu hình các engine native đó. Có thể bật/tắt hoặc gỡ trong Plugin Manager; khi tháo, listener/header rewrite của bundle được gỡ và pending summary bị hủy.
+
+Wrapper fetch không được bảo đảm phối hợp với mọi wrapper khác: wrapper bất đồng bộ đã giữ dispatcher cũ có thể tiếp tục gửi sau khi guard cuối đã chạy nếu trạng thái recall đổi trong lúc nó chờ; unload không theo thứ tự có thể để lại hoặc khôi phục một dispatcher đã inactive. Bundle không sửa trực tiếp source DSH hay file profile.
 
 ## Retry, lưu trữ và giới hạn xác minh
 
