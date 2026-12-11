@@ -8,7 +8,7 @@
     "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity.git"
   },
   "type": "module",
-  "description": "Checkpoint long custom-xingchi conversations before the gateway session response limit.",
+  "description": "Checkpoint custom-xingchi conversations using a local 88-item estimate; gateway limits remain unverified.",
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",

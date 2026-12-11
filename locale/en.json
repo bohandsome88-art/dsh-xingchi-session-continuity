@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Xingchi session continuity",
-    "description": "Creates safe checkpoints and fresh Xingchi request sessions before the 100-response limit."
+    "description": "Uses a local 88-item estimate to create checkpoints and refresh Xingchi request sessions; gateway limits remain unverified."
   }
 }
