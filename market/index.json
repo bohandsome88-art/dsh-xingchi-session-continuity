@@ -12,8 +12,8 @@
         "vi": "Tiếp tục phiên Xingchi"
       },
       "description": {
-        "en": "Creates safe checkpoints and fresh Xingchi request sessions before the 100-response limit.",
-        "vi": "Tự checkpoint và làm mới phiên gửi Xingchi trước giới hạn 100 phản hồi."
+        "en": "Uses a local 88-item estimate to create checkpoints and refresh Xingchi request sessions; gateway limits remain unverified.",
+        "vi": "Tạo checkpoint theo ngưỡng cục bộ 88 mục và làm mới phiên gửi Xingchi; giới hạn gateway chưa được xác minh."
       },
       "icon": "../icon.svg",
       "author": "bohandsome88-art",
@@ -24,11 +24,11 @@
       "versions": [
         {
           "version": "1.0.1",
-          "publishTimestamp": 1796961970,
+          "publishTimestamp": 1796962405,
           "source": {
             "type": "git",
             "url": "https://github.com/bohandsome88-art/dsh-xingchi-session-continuity",
-            "commit": "431dcf79cbfbce61ca15d058554dd5149e31520c"
+            "commit": "07000a27fce7395e2b53da1892a5f614a544ad7d"
           },
           "engines": {
             "dsh": "0.2.2-rc.1"
