@@ -1,5 +1,7 @@
 # Xingchi 会话连续性
 
+**Package：`@bohandsome88-art/xingchi-session-continuity` · 版本：1.0.5**
+
 [English](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.md) | [Tiếng Việt](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.vi.md) | **简体中文**
 
 该 bundle 在当前 DSH 对话中，为 provider `custom-xingchi` 添加自动检查点。每一步开始前，如果当前可见历史至少包含 **88 项 assistant 输出**，插件会选择一段安全的历史前缀进行总结，并保留最近的**约 22 项**。每个非空文本块、reasoning 块和工具调用分别计数；每条 assistant message 至少计作一项。这是一种保守的本地计数方式，尚未测量 gateway 的真实计数器。
@@ -32,7 +34,7 @@
 
 从 **1.0.5** 起，package 名称为 **`@bohandsome88-art/xingchi-session-continuity`**，scope 使用作者的 GitHub 用户名。仍通过 GitHub 或本地路径安装，无需发布到 npm。Compaction implementation 与 1.0.4 保持一致。
 
-如果已安装 `@local/xingchi-session-continuity`，请先通过 **Plugins** 卸载旧 bundle，再安装新名称。此次更改了 package 标识，因此安装 1.0.5 不会自动替换旧 dependency。两者使用同一个 Loader row id，请只保留一个已安装 bundle。已 commit 的检查点仍保留在 Session 中。仅按 id 匹配的现有 override 仍然生效；带有旧 package 名称的 override 需要更新，保留的 `disabled: true` override 可能使新 row 仍处于禁用状态。
+如果已安装 **1.0.5 之前的版本**，请先通过 **Plugins** 卸载旧 bundle，再安装新名称。此次更改了 package 标识，因此安装 1.0.5 不会自动替换旧 dependency。两者使用同一个 Loader row id，请只保留一个已安装 bundle。已 commit 的检查点仍保留在 Session 中。仅按 id 匹配的现有 override 仍然生效；带有旧 package 名称的 override 需要更新，保留的 `disabled: true` override 可能使新 row 仍处于禁用状态。
 
 ### 直接通过 GitHub 安装
 
@@ -52,7 +54,7 @@ github:bohandsome88-art/dsh-xingchi-session-continuity
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-选择 **Xingchi session continuity → Install**，并确认 package 为 **`@bohandsome88-art/xingchi-session-continuity`**。旧的 `@local/xingchi-session-continuity` 条目保留 1.0.2–1.0.4；从 1.0.5 起请使用新条目。market index 使用锁定 commit 的 Git source，仍通过 Plugin Manager 安装；它并非 DSH 自动收录的公开 market 列表。
+选择 **Xingchi session continuity → Install**，并确认 package 为 **`@bohandsome88-art/xingchi-session-continuity`**。单独的旧条目保留 1.0.2–1.0.4；从 1.0.5 起，请选择上方 package 名称对应的条目。market index 使用锁定 commit 的 Git source，仍通过 Plugin Manager 安装；它并非 DSH 自动收录的公开 market 列表。
 
 ### 本地安装
 

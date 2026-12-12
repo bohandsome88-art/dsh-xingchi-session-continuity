@@ -1,5 +1,7 @@
 # Xingchi Session Continuity
 
+**Package: `@bohandsome88-art/xingchi-session-continuity` · Release: 1.0.5**
+
 **English** | [Tiếng Việt](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.vi.md) | [简体中文](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.zh-CN.md)
 
 This bundle adds automatic checkpoints for the `custom-xingchi` provider within the current DSH conversation. Before each step, if the visible history contains at least **88 assistant output items**, the plugin selects a safe prefix to summarize and keeps about **22 recent items**. Each non-empty text block, reasoning block, and tool call is counted separately; each assistant message contributes at least one item. This is a conservative local estimate, not a measurement of the gateway's actual counter.
@@ -32,7 +34,7 @@ This is a Host Cordis bundle. The steps below apply to **Harness Web → Plugins
 
 Since **1.0.5**, the package name is **`@bohandsome88-art/xingchi-session-continuity`**, using the author's GitHub username as its scope. Installation still uses GitHub or a local path; no npm publication is required. The compaction implementation is unchanged from 1.0.4.
 
-If `@local/xingchi-session-continuity` is installed, uninstall that old bundle through **Plugins** before installing the new one. This is a package identity change, so installing 1.0.5 does not replace the old dependency automatically. Both use the same Loader row id; keep only one bundle installed. Committed checkpoints remain in their Sessions. Existing id-only row overrides still apply; overrides qualified by the old package name must be updated, and a retained `disabled: true` override can keep the new row disabled.
+If a release older than **1.0.5** is installed, uninstall that old bundle through **Plugins** before installing the new one. This is a package identity change, so installing 1.0.5 does not replace the old dependency automatically. Both use the same Loader row id; keep only one bundle installed. Committed checkpoints remain in their Sessions. Existing id-only row overrides still apply; overrides qualified by the old package name must be updated, and a retained `disabled: true` override can keep the new row disabled.
 
 ### Direct GitHub installation
 
@@ -52,7 +54,7 @@ If the profile has no **Discover** tab, enable the optional `@deepseek-ai/dsh-ex
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-Choose **Xingchi session continuity → Install** for **`@bohandsome88-art/xingchi-session-continuity`**. The legacy `@local/xingchi-session-continuity` entry retains versions 1.0.2–1.0.4; use the new entry for 1.0.5 onward. The market index uses a Git source pinned to a commit and still installs through Plugin Manager; it is not an automatically listed public DSH marketplace entry.
+Choose **Xingchi session continuity → Install** for **`@bohandsome88-art/xingchi-session-continuity`**. The separate legacy entry retains versions 1.0.2–1.0.4; use the entry with the package name above for 1.0.5 onward. The market index uses a Git source pinned to a commit and still installs through Plugin Manager; it is not an automatically listed public DSH marketplace entry.
 
 ### Local installation
 

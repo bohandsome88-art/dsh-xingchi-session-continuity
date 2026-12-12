@@ -1,5 +1,7 @@
 # Tiếp tục phiên Xingchi
 
+**Package: `@bohandsome88-art/xingchi-session-continuity` · Phiên bản: 1.0.5**
+
 [English](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.md) | **Tiếng Việt** | [简体中文](https://github.com/bohandsome88-art/dsh-xingchi-session-continuity/blob/main/README.zh-CN.md)
 
 Bundle bổ sung checkpoint tự động cho provider `custom-xingchi` ngay trong cuộc trò chuyện DSH hiện tại. Trước mỗi bước, nếu lịch sử đang hiển thị có ít nhất **88 mục đầu ra assistant**, plugin chọn một đoạn đầu an toàn để tóm tắt và giữ khoảng **22 mục gần nhất**. Mỗi khối text không rỗng, reasoning và lời gọi công cụ được đếm riêng; mỗi assistant message được tính ít nhất một mục. Đây là phép đếm cục bộ thận trọng, chưa phải phép đo bộ đếm thật của gateway.
@@ -32,7 +34,7 @@ Bundle này dành cho Host Cordis. Các bước dưới đây áp dụng cho **H
 
 Từ bản **1.0.5**, tên package là **`@bohandsome88-art/xingchi-session-continuity`**, dùng username GitHub của tác giả làm scope. Vẫn cài qua GitHub hoặc đường dẫn local, không cần phát hành lên npm. Implementation compaction giữ nguyên từ 1.0.4.
 
-Nếu đang cài `@local/xingchi-session-continuity`, gỡ bundle cũ qua **Plugins** trước khi cài tên mới. Đây là thay đổi định danh package, nên cài 1.0.5 không tự thay dependency cũ. Hai bản dùng chung Loader row id; chỉ giữ một bundle được cài. Checkpoint đã commit vẫn nằm trong Session. Override chỉ theo id vẫn áp dụng; override kèm tên package cũ cần cập nhật, và override `disabled: true` được giữ lại có thể khiến row mới vẫn tắt.
+Nếu đang cài bản trước **1.0.5**, gỡ bundle cũ qua **Plugins** trước khi cài tên mới. Đây là thay đổi định danh package, nên cài 1.0.5 không tự thay dependency cũ. Hai bản dùng chung Loader row id; chỉ giữ một bundle được cài. Checkpoint đã commit vẫn nằm trong Session. Override chỉ theo id vẫn áp dụng; override kèm tên package cũ cần cập nhật, và override `disabled: true` được giữ lại có thể khiến row mới vẫn tắt.
 
 ### GitHub trực tiếp
 
@@ -52,7 +54,7 @@ Nếu profile chưa có **Discover**, bật bundle tùy chọn `@deepseek-ai/dsh
 https://raw.githubusercontent.com/bohandsome88-art/dsh-xingchi-session-continuity/main/market/index.json
 ```
 
-Chọn **Tiếp tục phiên Xingchi → Install** cho **`@bohandsome88-art/xingchi-session-continuity`**. Mục cũ `@local/xingchi-session-continuity` giữ các bản 1.0.2–1.0.4; dùng mục mới từ 1.0.5 trở đi. Index market dùng Git source khóa commit và vẫn cài qua Plugin Manager; không phải một danh sách market công khai tự động của DSH.
+Chọn **Tiếp tục phiên Xingchi → Install** cho **`@bohandsome88-art/xingchi-session-continuity`**. Mục cũ riêng biệt giữ các bản 1.0.2–1.0.4; từ 1.0.5 trở đi, chọn mục có đúng tên package ở trên. Index market dùng Git source khóa commit và vẫn cài qua Plugin Manager; không phải một danh sách market công khai tự động của DSH.
 
 ### Cài local
 
